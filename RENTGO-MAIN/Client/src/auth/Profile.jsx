@@ -1,139 +1,219 @@
-import axios from "axios";
-import React, { useEffect, useState } from "react";
-// import API_BASE_URL from './apiConfig';
-import API_BASE_URL from '../config/apiConfig';
+import React, { useState, useEffect } from "react";
+import {
+  User,
+  Mail,
+  Phone,
+  CalendarDays,
+  Clock3,
+  Camera,
+  ShieldCheck,
+} from "lucide-react";
+import { toast } from "react-toastify";
 
 function Profile() {
-    const [mydata, setData] = useState({
-        name: '',
-        email: '',
-        mobile: '',
-        createdAt: '',  // Change created to createdAt to align with the backend field name
-		lastLogin: ''
+  const [formData, setFormData] = useState({
+    username: "",
+    name: "",
+    email: "",
+    mobile: "",
+    createdOn: "",
+    lastLogin: "",
+  });
+
+  useEffect(() => {
+    const storedName = localStorage.getItem("name") || "";
+    const storedEmail = localStorage.getItem("email") || "";
+    const storedMobile = localStorage.getItem("mobile") || "";
+    const storedCreatedOn = localStorage.getItem("createdOn") || "";
+    const storedLastLogin = localStorage.getItem("lastLogin") || "";
+
+    setFormData({
+      username: storedName,
+      name: storedName,
+      email: storedEmail,
+      mobile: storedMobile,
+      createdOn: storedCreatedOn,
+      lastLogin: storedLastLogin,
     });
-    const [id, setId] = useState('');
+  }, []);
 
-    useEffect(() => {
-        const storedId = localStorage.getItem('id');
-        if (storedId) {
-            setId(storedId);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
-            // Fetch profile data based on the user ID
-            axios.get(`${API_BASE_URL}/get-profile`, {
-                params: { id: storedId }
-            })
-            .then((response) => {
-                const userData = response.data;
-                console.log('Fetched user data:', userData); // Debugging line
-                if (userData) {
-                    setData({
-                        name: userData.name || '',
-                        email: userData.email || '',
-                        mobile: userData.mobile || '',
-						createdAt: formatDate(userData.createdAt),  // Format the date
-						lastLogin: formatDate(userData.lastLogin)
-                    });
-                }
-            })
-            .catch((error) => {
-                console.error('Error fetching profile data', error);
-            });
-        }
-    }, []);
+  const handleSubmit = (e) => {
+    e.preventDefault();
 
-    const formatDate = (dateString) => {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        return date.toLocaleString();  // You can format it as per your requirements
-    };
+    localStorage.setItem("name", formData.name);
+    localStorage.setItem("email", formData.email);
+    localStorage.setItem("mobile", formData.mobile);
 
-    const onChange = (event) => {
-        setData((prevData) => ({
-            ...prevData,
-            [event.target.name]: event.target.value
-        }));
-    };
+    toast.success("Profile updated successfully");
+  };
 
-    const submitValue = (event) => {
-        event.preventDefault();
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-gray-100 to-slate-200 px-4 py-10">
+      <div className="max-w-5xl mx-auto">
+        <div className="bg-white rounded-[30px] shadow-2xl overflow-hidden border border-gray-200">
+          <div className="relative bg-gradient-to-r from-black via-gray-900 to-gray-700 h-48 md:h-56">
+            <div className="absolute inset-0 bg-black/10" />
 
-        // Construct the data object
-        const data = {
-            id: id,
-            name: mydata.name,
-            email: mydata.email,
-            mobile: mydata.mobile,
-        };
+            <div className="absolute left-1/2 md:left-12 bottom-0 translate-y-1/2 -translate-x-1/2 md:translate-x-0">
+              <div className="relative">
+                <div className="w-28 h-28 md:w-32 md:h-32 rounded-full bg-white shadow-xl border-4 border-white flex items-center justify-center">
+                  <User className="w-14 h-14 md:w-16 md:h-16 text-gray-700" />
+                </div>
+                <button
+                  type="button"
+                  className="absolute bottom-1 right-1 bg-black text-white p-2 rounded-full shadow-lg hover:bg-gray-800 transition"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-        // Send the updated data as JSON
-        axios.post(`${API_BASE_URL}/update-profile`, data)
-        .then((response) => {
-            console.log(response);
-            if (response.data.flag === "1") {
-                const msg = response.data.message;
-                alert(msg);
-                window.location = "/Dashboard"; // Fixed typo from "Dashbord" to "Dashboard"
-            } else {
-                alert(response.data.message);
-            }
-        })
-        .catch((error) => {
-            console.error('There was an error!', error);
-        });
-    };
-
-    return (
-        <>
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 from-gray-100 to-gray-200 px-4">
-      <div className="w-full max-w-md bg-white shadow-2xl rounded-lg">
-        <form onSubmit={submitValue} className="space-y-6 p-8">
-          <h1 className="text-3xl font-bold text-center text-gray-800 mb-6">Profile</h1>
-          <div className="space-y-2">
-            <p className="text-sm text-gray-600">Created on: {mydata.createdAt}</p>
-            <p className="text-sm text-gray-600">Last Login: {mydata.lastLogin}</p>
+            <div className="absolute right-6 top-6 hidden md:flex items-center gap-2 bg-white/10 backdrop-blur-md text-white px-4 py-2 rounded-full border border-white/20">
+              <ShieldCheck className="w-4 h-4" />
+              <span className="text-sm font-medium">User Account</span>
+            </div>
           </div>
-          <input 
-            type="text" 
-            name="id" 
-            placeholder="Enter ID" 
-            value={id} 
-            disabled 
-            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
-          />
-          <input 
-            type="text" 
-            name="name" 
-            placeholder="Enter Name" 
-            onChange={onChange} 
-            value={mydata.name} 
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-          />
-          <input 
-            type="text" 
-            name="email" 
-            placeholder="Enter Email ID" 
-            onChange={onChange} 
-            value={mydata.email} 
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-          />
-          <input 
-            type="number" 
-            name="mobile" 
-            placeholder="Enter Mobile No" 
-            onChange={onChange} 
-            value={mydata.mobile} 
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
-          />
-          <button 
-            type="submit" 
-            className="w-full bg-black text-white py-2 rounded-md hover:bg-gray-800 transition-colors">
-            Update Profile
-          </button>
-        </form>
+
+          <div className="pt-20 md:pt-24 pb-10 px-5 md:px-10">
+            <div className="text-center md:text-left md:ml-40 mb-10">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900">
+                My Profile
+              </h1>
+              <p className="text-gray-500 mt-2 text-sm md:text-base">
+                Update your personal information and keep your profile details
+                up to date.
+              </p>
+            </div>
+
+            <div className="grid lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-1">
+                <div className="bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-3xl p-6 shadow-sm">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-6">
+                    Account Information
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-gray-200">
+                      <div className="bg-black text-white p-3 rounded-xl">
+                        <CalendarDays className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Created On</p>
+                        <p className="text-gray-900 font-medium">
+                          {formData.createdOn || "Not available"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-gray-200">
+                      <div className="bg-black text-white p-3 rounded-xl">
+                        <Clock3 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Last Login</p>
+                        <p className="text-gray-900 font-medium">
+                          {formData.lastLogin || "Not available"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2">
+                <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 shadow-sm">
+                  <h2 className="text-2xl font-semibold text-gray-900 mb-6">
+                    Personal Details
+                  </h2>
+
+                  <form onSubmit={handleSubmit} className="space-y-5">
+                    <div className="grid md:grid-cols-2 gap-5">
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Username
+                        </label>
+                        <User className="absolute left-4 top-[52px] -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="text"
+                          name="username"
+                          value={formData.username}
+                          onChange={handleChange}
+                          placeholder="Enter Username"
+                          className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-300 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Full Name
+                        </label>
+                        <User className="absolute left-4 top-[52px] -translate-y-1/2 text-gray-400 w-5 h-5" />
+                        <input
+                          type="text"
+                          name="name"
+                          value={formData.name}
+                          onChange={handleChange}
+                          placeholder="Enter Name"
+                          className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-300 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="relative">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Email Address
+                      </label>
+                      <Mail className="absolute left-4 top-[52px] -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        placeholder="Enter Email ID"
+                        className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-300 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Mobile Number
+                      </label>
+                      <Phone className="absolute left-4 top-[52px] -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input
+                        type="text"
+                        name="mobile"
+                        value={formData.mobile}
+                        onChange={handleChange}
+                        placeholder="Enter Mobile Number"
+                        className="w-full pl-12 pr-4 py-4 rounded-2xl border border-gray-300 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black transition"
+                      />
+                    </div>
+
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        className="w-full md:w-auto bg-black text-white px-10 py-4 rounded-2xl font-semibold text-lg hover:bg-gray-800 transition-all duration-300 shadow-lg hover:shadow-xl"
+                      >
+                        Update Profile
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div> 
       </div>
     </div>
-        </>
-    );
+  );
 }
 
 export default Profile;

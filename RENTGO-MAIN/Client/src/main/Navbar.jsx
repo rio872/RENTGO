@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Globe, Menu, Moon, Sun, X, CircleUserRound } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import ccLogo from "./cc.jpg";
 import User from "./User";
 
@@ -12,17 +12,20 @@ function Navbar() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [role, setRole] = useState(null);
 
+  const navigate = useNavigate();
+
   useEffect(() => {
-    const userId = localStorage.getItem("id");
-    const userRole = localStorage.getItem("role");
-    setIsAuthenticated(!!userId);
-    setRole(userRole);
+    const token = localStorage.getItem("token");
+    const storedUser = JSON.parse(localStorage.getItem("user"));
+
+    setIsAuthenticated(!!token);
+    setRole(storedUser?.role || null);
   }, []);
 
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
     setTheme(newTheme);
-    localStorage.setItem("theme", newTheme); // save it
+    localStorage.setItem("theme", newTheme);
   };
 
   const toggleMenu = () => {
@@ -33,10 +36,19 @@ function Navbar() {
     setIsMenuOpen(false);
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setIsAuthenticated(false);
+    setRole(null);
+    closeMenu();
+    navigate("/login");
+  };
+
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") || "light";
     setTheme(savedTheme);
-    document.body.className = theme;
+    document.body.className = savedTheme;
   }, [theme]);
 
   return (
@@ -56,6 +68,7 @@ function Navbar() {
                 </span>
               </Link>
             </div>
+
             <div className="flex items-center space-x-4">
               <button
                 onClick={toggleTheme}
@@ -72,6 +85,7 @@ function Navbar() {
                   <Sun className="h-5 w-5 text-gray-600 dark:text-gray-300" />
                 )}
               </button>
+
               <button
                 onClick={toggleMenu}
                 className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-300"
@@ -84,14 +98,12 @@ function Navbar() {
                 )}
               </button>
 
-              {/* Conditionally render the User component */}
               {isAuthenticated && <User />}
             </div>
           </div>
         </div>
       </header>
 
-      {/* Sliding Menu */}
       <div
         className={`fixed top-0 right-0 w-full sm:w-80 h-full bg-white dark:bg-gray-900 shadow-lg transition-transform transform duration-300 ease-in-out ${
           isMenuOpen ? "translate-x-0" : "translate-x-full"
@@ -113,6 +125,7 @@ function Navbar() {
               RENTGO
             </span>
           </Link>
+
           <button
             onClick={closeMenu}
             className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-300"
@@ -164,6 +177,7 @@ function Navbar() {
               >
                 Explore Cars
               </Link>
+
               <Link
                 to="/BookServicing"
                 className="block py-2 px-4 rounded-lg text-lg font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300"
@@ -171,18 +185,28 @@ function Navbar() {
               >
                 Book Servicing
               </Link>
-            </>
-          ) : (
-            <></>
-          )}
 
-          <Link
-            to="/Dashboard"
-            className="block py-2 px-4 rounded-lg text-lg font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300"
-            onClick={closeMenu}
-          >
-            Dashboard
-          </Link>
+              {isAuthenticated && (
+                <Link
+                  to="/ViewServiceBookings"
+                  className="block py-2 px-4 rounded-lg text-lg font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300"
+                  onClick={closeMenu}
+                >
+                  View Service Bookings
+                </Link>
+              )}
+            </>
+          ) : null}
+
+          {isAuthenticated && (
+            <Link
+              to="/Dashboard"
+              className="block py-2 px-4 rounded-lg text-lg font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300"
+              onClick={closeMenu}
+            >
+              Dashboard
+            </Link>
+          )}
 
           {role === "staff" && (
             <Link
@@ -201,23 +225,33 @@ function Navbar() {
               <Globe className="h-5 w-5" />
               <span>{language}</span>
             </button>
+
             <button className="flex items-center space-x-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-300">
               <span>{location}</span>
             </button>
           </div>
-          {!isAuthenticated && (
+
+          {!isAuthenticated ? (
             <div className="grid grid-cols-2 gap-4">
               <Link to="/Login" className="w-full">
                 <button className="w-full py-2 px-4 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-300 font-medium">
                   Sign In
                 </button>
               </Link>
+
               <Link to="/Signup" className="w-full">
                 <button className="w-full py-2 px-4 rounded-lg bg-black text-white hover:bg-gray-700 transition-colors duration-300 font-medium">
                   Get Started
                 </button>
               </Link>
             </div>
+          ) : (
+            <button
+              onClick={handleLogout}
+              className="w-full py-2 px-4 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors duration-300 font-medium"
+            >
+              Logout
+            </button>
           )}
         </div>
       </div>

@@ -287,4 +287,4 @@ function Dashboard() {
   );
 }
 
-export default UserAuth(Dashboard);
+export default Dashboard;

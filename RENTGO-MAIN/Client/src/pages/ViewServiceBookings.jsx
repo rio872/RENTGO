@@ -1,16 +1,34 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
 import API_BASE_URL from "../config/apiConfig";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 const ViewServiceBookings = () => {
   const [serviceBookings, setServiceBookings] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchServiceBookings = async () => {
+      const token = localStorage.getItem("token");
+      const storedUser = JSON.parse(localStorage.getItem("user"));
+
+      if (!token || !storedUser) {
+        toast.error("Please login first!");
+        navigate("/login");
+        return;
+      }
+
       try {
         const response = await axios.get(
-          `${API_BASE_URL}/api/bookings/ViewServiceBookings/:booking_id`
+          `${API_BASE_URL}/api/bookings/ViewServiceBookings/user/${storedUser.id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
+
         console.log("Service Bookings:", response.data);
         setServiceBookings(response.data);
       } catch (error) {
@@ -19,17 +37,29 @@ const ViewServiceBookings = () => {
           "Error details:",
           error.response ? error.response.data : "No response data"
         );
+
+        if (error.response?.status === 401) {
+          toast.error("Session expired. Please login again.");
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+        } else if (error.response?.status === 404) {
+          setServiceBookings([]);
+        } else {
+          toast.error("Failed to fetch service bookings.");
+        }
       }
     };
 
     fetchServiceBookings();
-  }, []);
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <h1 className="text-3xl font-bold text-center text-blue-700 mb-8">
         Service Bookings
       </h1>
+
       {serviceBookings.length === 0 ? (
         <p className="text-center text-gray-500">No bookings available.</p>
       ) : (
@@ -42,26 +72,32 @@ const ViewServiceBookings = () => {
               <h2 className="text-xl font-semibold text-gray-800 mb-2">
                 {booking.fullName}
               </h2>
+
               <p className="text-gray-600 mb-1">
                 <span className="font-medium">Vehicle Model:</span>{" "}
                 {booking.vehicleModel}
               </p>
+
               <p className="text-gray-600 mb-1">
                 <span className="font-medium">License Plate:</span>{" "}
                 {booking.licensePlate}
               </p>
+
               <p className="text-gray-600 mb-1">
                 <span className="font-medium">Preferred Date:</span>{" "}
                 {new Date(booking.preferredDate).toLocaleDateString()}
               </p>
+
               <p className="text-gray-600 mb-1">
                 <span className="font-medium">Preferred Time:</span>{" "}
                 {booking.preferredTime}
               </p>
+
               <p className="text-gray-600 mb-1">
                 <span className="font-medium">Service Type:</span>{" "}
                 {booking.serviceType}
               </p>
+
               <p className="mt-4">
                 <span
                   className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${

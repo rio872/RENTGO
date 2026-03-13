@@ -7,22 +7,14 @@ import API_BASE_URL from "../config/apiConfig";
 import {
   Mail,
   User,
-  MessageSquare,
-  Calendar,
-  Clock,
   CarFront,
 } from "lucide-react";
 import "react-toastify/dist/ReactToastify.css";
 
 const BookServiceForm = () => {
   const navigate = useNavigate();
-  const userId = localStorage.getItem("id");
-  useEffect(() => {
-    if (!userId) {
-      toast.error("Please login first!");
-      navigate("/Login");
-    }
-  }, [userId, navigate]);
+
+  const [userId, setUserId] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     contactNumber: "",
@@ -40,6 +32,19 @@ const BookServiceForm = () => {
   const [formStatus, setFormStatus] = useState("");
   const [validFields, setValidFields] = useState({});
 
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const storedUser = JSON.parse(localStorage.getItem("user"));
+
+    if (!token || !storedUser) {
+      toast.error("Please login first!");
+      navigate("/login");
+      return;
+    }
+
+    setUserId(storedUser.id);
+  }, [navigate]);
+
   const validateField = (name, value) => {
     if (!value.trim()) return false;
     if (name === "email") return /\S+@\S+\.\S+/.test(value);
@@ -48,6 +53,7 @@ const BookServiceForm = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+
     setFormData((prev) => ({ ...prev, [name]: value }));
 
     const isValid = validateField(name, value);
@@ -72,6 +78,7 @@ const BookServiceForm = () => {
     ];
 
     const errors = {};
+
     requiredFields.forEach((field) => {
       if (!validateField(field, formData[field])) {
         errors[field] = `${
@@ -85,6 +92,7 @@ const BookServiceForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const errors = validateForm();
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -94,10 +102,20 @@ const BookServiceForm = () => {
     setFormStatus("Submitting...");
 
     try {
-      await axios.post(`${API_BASE_URL}/api/bookings/bookServicing`, {
-        userId,
-        ...formData,
-      });
+      const token = localStorage.getItem("token");
+
+      await axios.post(
+        `${API_BASE_URL}/api/bookings/bookServicing`,
+        {
+          userId,
+          ...formData,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       toast.success("Service booking submitted!");
       setFormStatus("");
@@ -152,7 +170,6 @@ const BookServiceForm = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Full Name & Contact */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium flex items-center">
@@ -196,10 +213,9 @@ const BookServiceForm = () => {
               </div>
             </div>
 
-            {/* Email */}
             <div className="space-y-2">
               <label className="text-sm font-medium flex items-center">
-                <Mail size={18} className="mr-2" /> Email (optional)
+                <Mail size={18} className="mr-2" /> Email
               </label>
               <div className="relative">
                 <input
@@ -211,9 +227,11 @@ const BookServiceForm = () => {
                   className={inputClass("email")}
                 />
               </div>
+              {formErrors.email && (
+                <p className="text-sm text-red-500">{formErrors.email}</p>
+              )}
             </div>
 
-            {/* Vehicle Info */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <input
                 type="text"
@@ -241,7 +259,6 @@ const BookServiceForm = () => {
               />
             </div>
 
-            {/* Date & Time */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <input
                 type="date"
@@ -261,7 +278,6 @@ const BookServiceForm = () => {
               />
             </div>
 
-            {/* Service Type */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Service Type</label>
               <select
@@ -278,7 +294,6 @@ const BookServiceForm = () => {
               </select>
             </div>
 
-            {/* Additional Notes */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Additional Notes</label>
               <textarea
@@ -300,6 +315,7 @@ const BookServiceForm = () => {
           </form>
         </div>
       </div>
+
       <ToastContainer position="top-right" autoClose={5000} />
     </div>
   );

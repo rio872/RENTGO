@@ -1,34 +1,48 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
-// import API_BASE_URL from './apiConfig';
 import API_BASE_URL from "../config/apiConfig";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import { useEffect } from "react"; // For checking localStorage on component mount
-import toast from "react-hot-toast"; // Correct import
+import toast from "react-hot-toast";
 
 function Login() {
-  const [mydata, setData] = useState({});
+  const [mydata, setData] = useState({
+    email: "",
+    password: "",
+  });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedId = localStorage.getItem("id");
-    if (storedId) {
-      navigate("/Profile");
+    const storedToken = localStorage.getItem("token");
+    const storedUser = localStorage.getItem("user");
+
+    if (storedToken && storedUser) {
+      const parsedUser = JSON.parse(storedUser);
+
+      if (parsedUser?.role === "admin") {
+        navigate("/AdminDashboard");
+      } else {
+        navigate("/Dashboard");
+      }
     }
   }, [navigate]);
 
   const validate = () => {
     const newErrors = {};
 
-    if (!mydata.email) newErrors.email = "Email is required";
-    else if (!/\S+@\S+\.\S+/.test(mydata.email))
+    if (!mydata.email) {
+      newErrors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(mydata.email)) {
       newErrors.email = "Email format is invalid";
-    if (!mydata.password) newErrors.password = "Password is required";
-    else if (mydata.password.length < 6)
+    }
+
+    if (!mydata.password) {
+      newErrors.password = "Password is required";
+    } else if (mydata.password.length < 6) {
       newErrors.password = "Password should be at least 6 characters";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -39,44 +53,63 @@ function Login() {
       ...prevData,
       [event.target.name]: event.target.value,
     }));
-    setErrors((prevErrors) => ({ ...prevErrors, [event.target.name]: "" })); // Clear errors when typing
+
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      [event.target.name]: "",
+    }));
   };
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
   };
 
-  const submitValue = (event) => {
+  const submitValue = async (event) => {
     event.preventDefault();
+    console.log("submitValue triggered");
 
-    if (!validate()) return; // If validation fails, stop form submission
+    if (!validate()) return;
 
     const data = {
       email: mydata.email,
       password: mydata.password,
     };
 
-    // Send the data as JSON
-    axios
-      .post(`${API_BASE_URL}/login`, data)
-      .then((response) => {
-        console.log(response);
-        if (response.data.flag === "1") {
-          toast.success("Successfully logged in");
-          const name = response.data.name;
-          const id = response.data.id;
-          const user_id = response.data.user_id;
-          localStorage.setItem("name", name);
-          localStorage.setItem("user_id", user_id);
-          localStorage.setItem("id", id);
-          window.location = "/Dashboard";
-        } else {
-          toast.error("You entered the wrong email ID or password");
-        }
-      })
-      .catch((error) => {
-        console.error("There was an error!", error);
-      });
+    try {
+      console.log("Sending login request...", data);
+
+      const response = await axios.post(`${API_BASE_URL}/login`, data);
+
+      console.log("Login response:", response.data);
+      console.log("Token:", response.data.token);
+      console.log("User:", response.data.user);
+      console.log("LOGIN JSX NEW VERSION LOADED");
+
+     if (response.data.flag === "1" && response.data.token && response.data.user) {
+  toast.success("Successfully logged in");
+
+  localStorage.setItem("token", response.data.token);
+  localStorage.setItem("user", JSON.stringify(response.data.user));
+
+  const loggedInUser = response.data.user;
+
+  if (loggedInUser?.role === "admin") {
+    navigate("/AdminDashboard");
+  } else {
+    navigate("/Dashboard");
+  }
+} else {
+  toast.error(response.data.message || "Login response is incomplete");
+}
+    } catch (error) {
+      console.error("There was an error!", error);
+
+      if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Login failed");
+      }
+    }
   };
 
   return (
@@ -91,6 +124,7 @@ function Login() {
             type="text"
             name="email"
             placeholder="Enter Email ID"
+            value={mydata.email}
             onChange={onChange}
             className={`w-full px-3 py-2 border ${
               errors.email ? "border-red-500" : "border-gray-300"
@@ -105,6 +139,7 @@ function Login() {
               type={showPassword ? "text" : "password"}
               name="password"
               placeholder="Enter Password"
+              value={mydata.password}
               onChange={onChange}
               className={`w-full px-3 py-2 border ${
                 errors.password ? "border-red-500" : "border-gray-300"
