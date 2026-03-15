@@ -9,10 +9,12 @@ export default function AdminLogin() {
     email: "",
     password: "",
   });
+
   const [errors, setErrors] = useState({
     email: "",
     password: "",
   });
+
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
@@ -55,6 +57,7 @@ export default function AdminLogin() {
       ...prevData,
       [event.target.name]: event.target.value,
     }));
+
     setErrors((prevErrors) => ({
       ...prevErrors,
       [event.target.name]: "",
@@ -72,11 +75,11 @@ export default function AdminLogin() {
 
     try {
       const response = await axios.post(
-        `${API_BASE_URL}/api/admin/admin/login`,
+        `${API_BASE_URL}/api/admin/login`,
         adminData
       );
 
-      if (response.data.flag === "1") {
+      if (String(response.data.flag) === "1") {
         toast.success("Admin successfully logged in");
 
         localStorage.setItem("token", response.data.token);
