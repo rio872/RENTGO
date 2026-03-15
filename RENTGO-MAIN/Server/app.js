@@ -1,4 +1,5 @@
 // app.js
+require("dotenv").config();
 require("./db"); // MongoDB connection
 
 const express = require("express");
@@ -20,7 +21,9 @@ const reportGenerate = require("./api/report-generate"); // Import the report ge
 
 // Middleware
 app.use(cors());
-app.use(express.json()); // To parse JSON request bodies
+app.use(express.json()); 
+
+// To parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/reports", reportGenerate); // Mount the report generation functionality
 // Serve static files from uploads directory

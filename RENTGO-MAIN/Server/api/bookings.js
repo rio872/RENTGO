@@ -1,16 +1,16 @@
 const express = require("express");
 const router = express.Router();
 const Booking = require("../models/Booking");
-const User = require("../models/Users"); // Adjust path as needed
-// Fetch bookings for a specific user
-const CarListing = require("../models/CarListing"); // Adjust path as needed
+const User = require("../models/Users");
+const CarListing = require("../models/CarListing");
 const ServiceBooking = require("../models/serviceBooking");
+const verifyToken = require("../middleware/authMiddleware");
 
 const db = require("../db");
 const { ObjectId } = require("mongodb");
 
 // Create a new booking
-router.post("/", async (req, res) => {
+router.post("/", verifyToken, async (req, res) => {
   const {
     listing_id,
     user_id,
@@ -25,7 +25,6 @@ router.post("/", async (req, res) => {
     purpose,
   } = req.body;
 
-  // Validate the required fields
   if (
     !listing_id ||
     !user_id ||
@@ -68,8 +67,8 @@ router.post("/", async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
-    // Fetch all bookings using Mongoose's `find()` method
     const bookings = await Booking.find();
+
     const bookingsWithUserDetails = await Promise.all(
       bookings.map(async (booking) => {
         const [carDetails, userDetails] = await Promise.all([
@@ -77,7 +76,7 @@ router.get("/", async (req, res) => {
             { listing_id: booking.car_id },
             "model fuelType carType"
           ),
-          User.findOne({ _id: booking.user_id }, "name email"), // 📌 Fetch user's name and email
+          User.findOne({ _id: booking.user_id }, "name email"),
         ]);
 
         return {
@@ -88,13 +87,13 @@ router.get("/", async (req, res) => {
       })
     );
 
-    res.status(200).json(bookingsWithUserDetails); // Return the fetched bookings as JSON
+    res.status(200).json(bookingsWithUserDetails);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
-router.get("/uid/", async (req, res) => {
+router.get("/uid/", verifyToken, async (req, res) => {
   const { user_id } = req.query;
 
   if (!user_id) {
@@ -115,7 +114,7 @@ router.get("/uid/", async (req, res) => {
     const enrichedBookings = await Promise.all(
       bookings.map(async (booking) => {
         const carDetails = await CarListing.findOne(
-          { listing_id: booking.car_id }, // 🔁 Match car_id with listing_id
+          { listing_id: booking.car_id },
           "model fuelType carType"
         );
 
@@ -138,7 +137,9 @@ router.get("/:id", async (req, res) => {
   try {
     const booking = await Booking.findOne({ booking_id: req.params.id });
 
-    if (!booking) return res.status(404).json({ message: "Booking not found" });
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
 
     res.json(booking);
   } catch (err) {
@@ -182,9 +183,8 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-//service booking part
-// Create a new service booking
-router.post("/bookServicing", async (req, res) => {
+// Service booking part
+router.post("/bookServicing", verifyToken, async (req, res) => {
   const {
     userId,
     fullName,
@@ -199,7 +199,6 @@ router.post("/bookServicing", async (req, res) => {
     additionalNotes,
   } = req.body;
 
-  // Validate required fields
   if (
     !userId ||
     !fullName ||
@@ -230,7 +229,7 @@ router.post("/bookServicing", async (req, res) => {
       preferredTime,
       serviceType,
       additionalNotes,
-      status: "Pending", // Default
+      status: "Pending",
     });
 
     const result = await newServiceBooking.save();
@@ -245,16 +244,15 @@ router.post("/bookServicing", async (req, res) => {
   }
 });
 
-// Example Express route for fetching service bookings
+// Fetch all service bookings
 router.get("/ViewServiceBookings/:booking_id", async (req, res) => {
   try {
-    const bookings = await ServiceBooking.find(); // Fetch all bookings
+    const bookings = await ServiceBooking.find();
 
     if (!bookings || bookings.length === 0) {
       return res.status(404).json({ message: "No service bookings found." });
     }
 
-    // Fetch user details for each booking
     const bookingsWithUserDetails = await Promise.all(
       bookings.map(async (booking) => {
         const user = await User.findById(booking.userId).select("name email");
@@ -272,12 +270,12 @@ router.get("/ViewServiceBookings/:booking_id", async (req, res) => {
   }
 });
 
-// Route to fetch service bookings for a particular user
-router.get("/ViewServiceBookings/user/:userId", async (req, res) => {
+// Fetch service bookings for a particular user
+router.get("/ViewServiceBookings/user/:userId", verifyToken, async (req, res) => {
   const { userId } = req.params;
 
   try {
-    const bookings = await ServiceBooking.find({ userId }); // Filter by user_id
+    const bookings = await ServiceBooking.find({ userId });
 
     if (!bookings || bookings.length === 0) {
       return res

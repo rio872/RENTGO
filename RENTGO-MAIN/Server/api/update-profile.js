@@ -1,11 +1,11 @@
-//api/update-profile.js
-const express = require('express');
-const Users = require('../models/Users');
+// api/update-profile.js
+const express = require("express");
+const Users = require("../models/Users");
+const verifyToken = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// update-profile.js
-router.get('/get-profile', async (req, res) => {
+router.get("/get-profile", verifyToken, async (req, res) => {
   const { id } = req.query;
 
   if (!id) {
@@ -13,7 +13,8 @@ router.get('/get-profile', async (req, res) => {
   }
 
   try {
-    const user = await Users.findById(id, 'name email mobile createdAt lastLogin');
+    const user = await Users.findById(id, "name email mobile createdAt lastLogin");
+
     if (user) {
       return res.json(user);
     } else {
@@ -25,8 +26,7 @@ router.get('/get-profile', async (req, res) => {
   }
 });
 
-
-router.post('/update-profile', async (req, res) => {
+router.post("/update-profile", verifyToken, async (req, res) => {
   const { id, name, email, mobile } = req.body;
 
   if (!id || !name || !email || !mobile) {
@@ -35,6 +35,7 @@ router.post('/update-profile', async (req, res) => {
 
   try {
     const user = await Users.findById(id);
+
     if (user) {
       user.name = name;
       user.email = email;
@@ -51,32 +52,33 @@ router.post('/update-profile', async (req, res) => {
   }
 });
 
-router.get('/get-users', async (req, res) => {
+router.get("/get-users", verifyToken, async (req, res) => {
   try {
-    const users = await Users.find({}, 'name email mobile role status lastLogin');
+    const users = await Users.find({}, "name email mobile role status lastLogin");
     res.status(200).json(users);
   } catch (error) {
-    console.error('Error fetching users:', error);
-    res.status(500).json({ message: 'Failed to fetch users.' });
+    console.error("Error fetching users:", error);
+    res.status(500).json({ message: "Failed to fetch users." });
   }
 });
 
-router.post('/suspend-user', async (req, res) => {
+router.post("/suspend-user", verifyToken, async (req, res) => {
   const { id } = req.body;
+
   try {
     const user = await Users.findById(id);
+
     if (user) {
-      user.status = 'Suspended';
+      user.status = "Suspended";
       await user.save();
-      res.json({ message: 'User suspended successfully.' });
+      res.json({ message: "User suspended successfully." });
     } else {
-      res.status(404).json({ message: 'User not found.' });
+      res.status(404).json({ message: "User not found." });
     }
   } catch (error) {
-    console.error('Error suspending user:', error);
-    res.status(500).json({ message: 'Failed to suspend user.' });
+    console.error("Error suspending user:", error);
+    res.status(500).json({ message: "Failed to suspend user." });
   }
 });
-
 
 module.exports = router;
